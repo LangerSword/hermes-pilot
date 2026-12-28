@@ -21,6 +21,27 @@ If this is useful, a star helps the next person find it.
 | ![Pilot typing in a real tmux pane](art/media/demo.gif) | [![Pilot site on GitHub Pages](art/media/site.png)](https://langersword.github.io/hermes-portal/) |
 | **recorded:** real keystrokes, 900×506 | **hosted:** GitHub Pages, 1600×900 |
 
+## Reported case: 800s in a pipe, 8.3s in a TTY
+
+A user hit a ROCm/torch generation that hung for 800+ seconds in Hermes's
+terminal tool, then completed in 8.3 seconds when the identical command ran in
+a real TTY (ssh/tmux, same user, machine, venv, model, cold GPU). The hang was
+the pipe, not the model: the program expected a TTY and never got one, so
+`generate_semantic()` never returned. Running the same script through Pilot
+finished the song on the first try — 800s -> 8.3s (132 tokens at 15.5 tokens/s;
+292.2s of audio in 608.7s total).
+
+If you hit something similar, check whether your output is a TTY:
+
+```sh
+test -t 1 && echo "tty" || echo "no tty"
+```
+
+When that prints `no tty` and the program expects one, switch the terminal
+backend (`hermes pilot backend on`) or open a `pilot_open` session instead of
+retrying in the pipe. A runtime warning that suggests this when a long command
+in a pipe hangs is tracked in #1.
+
 ## How it works
 
 ![How Pilot works: a coloured whiteboard sketch](art/media/whiteboard.png)
